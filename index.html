@@ -642,7 +642,7 @@
 <div class="overlay" id="heureOverlay">
   <div class="modal">
     <h3>Heure de retrait</h3>
-    <input id="heureInput" type="text" inputmode="numeric" placeholder="ex: 1930" maxlength="5" style="text-align:center; font-size:22px; letter-spacing:2px; font-weight:800;">
+    <input id="heureInput" type="tel" inputmode="numeric" placeholder="ex: 1930" maxlength="5" style="text-align:center; font-size:22px; letter-spacing:2px; font-weight:800;">
     <div style="display:flex; gap:6px; margin:-6px 0 14px;">
       <button class="perso-chip" data-plus="5" style="flex:1; text-align:center;">+5 min</button>
       <button class="perso-chip" data-plus="10" style="flex:1; text-align:center;">+10 min</button>
@@ -707,7 +707,7 @@
       <input id="persoNoteInput" type="text" placeholder="écrire ici et valider..." style="flex:1; padding:9px 10px; border:1.5px solid var(--border); background:var(--bg3); color:var(--encre); border-radius:8px; font-size:13px;">
       <button class="perso-chip" id="btnPersoAjouterNote">Ajouter</button>
     </div>
-    <button class="confirm" id="persoValider" style="width:100%; margin-bottom:10px; display:none;">✅ Valider</button>
+    <button class="confirm" id="persoValider" style="width:100%; padding:11px; border-radius:9px; border:none; font-weight:700; cursor:pointer; font-size:13px; margin-bottom:10px; display:none;">✅ Valider</button>
     <button class="cancel" id="persoClose" style="width:100%; padding:11px; border-radius:9px; border:none; font-weight:700; cursor:pointer; font-size:13px;">Fermer</button>
   </div>
 </div>
@@ -2798,18 +2798,73 @@ document.getElementById('btnSaveReglages').onclick = ()=>{
 };
 
 /* ===================== SAUVEGARDE (export / import) ===================== */
+// Recrée dans Firestore les réservations listées dans une sauvegarde (elles ne vivent que là,
+// pas dans le localStorage de cet appareil). Utilise le même id que lors de l'export (set, pas
+// add) : si la réservation existe encore, ça ne fait que la réécrire à l'identique (pas de
+// doublon) ; si elle a disparu, ça la recrée avec le même id. On peut donc restaurer plusieurs
+// fois le même fichier sans jamais dupliquer les réservations.
+function restaurerReservations(reservations){
+  if(!Array.isArray(reservations) || !reservations.length) return;
+  const info = document.getElementById('sauvegardeInfo');
+  // On ne se fie pas qu'à fbOk (il passe à true dès que le SDK Firebase s'initialise,
+  // même sans connexion réelle) : on vérifie le VRAI indicateur visible "● synchro active"
+  // (classe "on" sur #syncStatus), posé uniquement une fois qu'un onSnapshot a réellement
+  // reçu une réponse du serveur.
+  const statusEl = document.getElementById('syncStatus');
+  const syncActive = !!(statusEl && statusEl.classList.contains('on'));
+  if(!(fbOk && fbDb && syncActive)){
+    toast('⚠️ Synchro pas confirmée (le badge "● synchro active" n’est pas vert) — les réservations de la sauvegarde n’ont pas été restaurées. Recharge la page et réessaie une fois le badge vert.', 7000);
+    if(info){ info.style.display = 'block'; info.innerHTML += `<br>⚠️ Réservations NON restaurées (synchro non confirmée)`; }
+    return;
+  }
+  toast('⏳ Restauration de ' + reservations.length + ' réservation(s)...');
+  const TIMEOUT_MS = 10000; // au-delà, on considère que l'écriture n'a pas été confirmée
+  const writes = reservations.map(r=>{
+    if(!r || !r.id) return Promise.resolve({ok:false});
+    const payload = { nom: r.nom||null, tel: r.tel||null, date: r.date||null, heure: r.heure||null, couverts: r.couverts||null };
+    const ecriture = fbDb.collection('reservations').doc(r.id).set(payload, {merge:true}).then(()=>({ok:true})).catch(e=>{ console.error(e); return {ok:false}; });
+    const delai = new Promise(resolve=> setTimeout(()=> resolve({ok:false, delai:true}), TIMEOUT_MS));
+    return Promise.race([ecriture, delai]);
+  });
+  Promise.all(writes).then(results=>{
+    const okCount = results.filter(r=>r.ok).length;
+    const delaiCount = results.filter(r=>r.delai).length;
+    const failCount = results.length - okCount;
+    let msg;
+    if(delaiCount){
+      msg = `⚠️ ${okCount}/${results.length} réservation(s) confirmée(s), ${delaiCount} sans réponse du serveur (connexion coupée pendant la restauration) — recharge la page, vérifie "● synchro active" en vert, puis relance la sauvegarde`;
+    } else if(failCount){
+      msg = `⚠️ ${okCount}/${results.length} réservation(s) restaurée(s), ${failCount} échec(s)`;
+    } else {
+      msg = `✅ ${okCount} réservation(s) restaurée(s)`;
+    }
+    toast(msg, 7000);
+    if(info){ info.style.display = 'block'; info.innerHTML += `<br>${msg}`; }
+  });
+}
 function construireSauvegarde(){
   return {
     type: 'pizzamore2-backup',
     app: "Pizz'Amore 2.0 - Messery",
-    version: 1,
+    version: 2,
     exporteLe: new Date().toISOString(),
     menu: getMenu(),
     supplements: getSupplements(),
     reglages: getReglages(),
     imprimantes: getImprimantes(),
     tables: getTables(),
-    ventes: getVentes()
+    ventes: getVentes(),
+    // les réservations vivent uniquement dans Firestore (partagées iPad/serveurs), pas dans
+    // le localStorage de cet appareil — on les inclut quand même dans la sauvegarde pour
+    // pouvoir les recréer si jamais elles disparaissent (voir restauration plus bas)
+    reservations: reservationsActives.map(r=>({
+      id: r.id,
+      nom: r.data.nom || null,
+      tel: r.data.tel || null,
+      date: r.data.date || null,
+      heure: r.data.heure || null,
+      couverts: r.data.couverts || null
+    }))
   };
 }
 document.getElementById('btnExportSauvegarde').onclick = ()=>{
@@ -2849,10 +2904,11 @@ document.getElementById('inputImportSauvegarde').onchange = (e)=>{
       return;
     }
     const nbPlats = Object.values(data.menu || {}).reduce((n,mode)=> n + Object.values(mode || {}).reduce((m,arr)=> m + (Array.isArray(arr) ? arr.length : 0), 0), 0);
+    const nbResa = Array.isArray(data.reservations) ? data.reservations.length : 0;
     const dateExport = data.exporteLe ? new Date(data.exporteLe).toLocaleString('fr-FR') : 'date inconnue';
     askConfirm(
       'Restaurer cette sauvegarde ?',
-      `Fichier exporté le ${dateExport} (${nbPlats} plats dans le menu). Ça va REMPLACER le menu, les suppléments, les réglages, les imprimantes, le plan de salle et les statistiques de vente actuels sur cet appareil. Continuer ?`,
+      `Fichier exporté le ${dateExport} (${nbPlats} plats dans le menu, ${nbResa} réservation(s)). Ça va REMPLACER le menu, les suppléments, les réglages, les imprimantes, le plan de salle et les statistiques de vente actuels sur cet appareil, et recréer les réservations du fichier. Continuer ?`,
       ()=>{
         if(data.menu) setMenu(data.menu);
         if(data.supplements) setSupplements(data.supplements);
@@ -2871,6 +2927,7 @@ document.getElementById('inputImportSauvegarde').onchange = (e)=>{
         info.style.display = 'block';
         info.innerHTML = `✅ Sauvegarde du ${dateExport} restaurée.`;
         toast('✅ Sauvegarde restaurée');
+        restaurerReservations(data.reservations);
       }
     );
   };
