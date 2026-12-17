@@ -10,6 +10,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Pizz'Amore 2.0">
 <meta name="theme-color" content="#b3261e">
+<script>
+  // Applique le thème choisi AVANT le rendu de la page (pas de flash du mauvais thème au chargement)
+  (function(){
+    try{
+      const t = localStorage.getItem('pa2_theme');
+      if(t === 'clair') document.documentElement.setAttribute('data-theme', 'clair');
+    }catch(e){}
+  })();
+</script>
 <style>
   :root{
     --rouge:#f0652a;
@@ -26,6 +35,22 @@
     --ok:#3dba6f;
     --danger:#e53935;
     --radius:14px;
+  }
+  /* ---- Thème clair (crème très clair / presque blanc, accent orange — pas noir) ---- */
+  :root[data-theme="clair"]{
+    --rouge:#e8621a;
+    --rouge-fonce:#c44f13;
+    --vert:#2e9d5b;
+    --creme:#faf6ef;
+    --creme2:#ffffff;
+    --bg3:#f1e9da;
+    --card-bg:#ffffff;
+    --border:#e3d9c8;
+    --accent2:#d9731d;
+    --encre:#2b2420;
+    --gris:#8a7f6e;
+    --ok:#2e9d5b;
+    --danger:#c62f27;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
   html,body{height:100%; margin:0;}
@@ -79,6 +104,7 @@
   }
   .chabl-banner.show{display:block;}
   .chabl-badge{display:inline-block; background:rgba(91,82,204,.18); color:#a89cf8; border:1px solid #5b52cc; padding:2px 8px; border-radius:6px; font-size:11.5px; font-weight:800; margin-left:6px;}
+  :root[data-theme="clair"] .chabl-badge{color:#4a3fa0;}
   #admModeToggle button{color:var(--gris); opacity:.6;}
   #admModeToggle button.active{opacity:1; color:var(--rouge);}
   .adm-cat{border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px; background:var(--creme2);}
@@ -98,6 +124,14 @@
     color:var(--gris); border-bottom:3px solid transparent; cursor:pointer;
   }
   nav.tabs button.active{color:var(--accent2); border-bottom-color:var(--rouge);}
+
+  /* ---- Onglet "Autre" : regroupe Classement / Historique / Réglages pour épurer la nav ---- */
+  #view-autre{flex-direction:column; overflow-y:auto; padding:16px;}
+  .sub-tabs{display:flex; background:var(--creme2); border:1px solid var(--border); border-radius:10px; margin-bottom:16px; overflow:hidden; flex:0 0 auto;}
+  .sub-tabs button{flex:1; padding:11px 4px; border:none; background:transparent; font-size:12.5px; font-weight:700; color:var(--gris); cursor:pointer;}
+  .sub-tabs button.active{color:#fff; background:var(--rouge);}
+  .sub-view{display:none;}
+  .sub-view.active{display:flex;}
 
   main{flex:1 1 auto; overflow:hidden; position:relative;}
   .view{position:absolute; inset:0; display:none; overflow:hidden;}
@@ -142,6 +176,7 @@
   #dragTrash.visible{transform:translateY(0);}
   #dragTrash.active{background:#b71c1c;}
   .perso-chip{border:1.5px solid var(--border); background:var(--bg3); border-radius:999px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; color:var(--encre);}
+  .perso-chip.supp-row{display:block; width:100%; text-align:left; border-radius:8px; box-sizing:border-box;}
   .perso-chip.actif{background:var(--rouge); border-color:var(--rouge); color:#fff;}
   .perso-chip b{margin-left:4px; font-weight:900; cursor:pointer;}
   .perso-chip.ingr-on{border-color:var(--vert); background:rgba(61,186,111,.15); color:var(--vert);}
@@ -184,7 +219,6 @@
   .paiement-chips{display:flex; gap:8px; padding:0 14px 10px;}
   .chip-paiement{flex:1; padding:10px 6px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg3); color:var(--encre); font-weight:700; font-size:12.5px; cursor:pointer;}
   .chip-paiement.active{border-color:var(--ok); background:rgba(61,186,111,.15); color:var(--vert);}
-  .chip-paiement.active[data-mode="carte"]{border-color:#2196f3; background:rgba(33,150,243,.15); color:#64b5f6;}
 
   /* ---- Plan de salle ---- */
   #view-salle{flex-direction:column;}
@@ -225,7 +259,7 @@
   }
 
   /* ---- Classement ---- */
-  #view-classement{flex-direction:column; overflow-y:auto; padding:16px; gap:16px;}
+  #sub-classement{flex-direction:column; overflow-y:auto; gap:16px;}
   .classement-grid{display:flex; gap:16px; flex-wrap:wrap;}
   .classement-card{flex:1 1 320px; background:var(--creme2); border:1px solid var(--border); border-radius:var(--radius); padding:14px;}
   .classement-card h3{margin:0 0 10px; font-size:15px; color:var(--encre);}
@@ -262,7 +296,7 @@
   .btn-reset-class{margin-top:10px; background:none; border:1px solid var(--gris); color:var(--gris); padding:7px 12px; border-radius:8px; font-size:12px; cursor:pointer;}
 
   /* ---- Réglages ---- */
-  #view-reglages{flex-direction:column; overflow-y:auto; padding:16px;}
+  #sub-reglages{flex-direction:column; overflow-y:auto;}
   .reg-card{background:var(--creme2); border:1px solid var(--border); border-radius:var(--radius); padding:16px; max-width:480px; margin-bottom:16px;}
   .reg-card h3{margin:0 0 4px; font-size:15px; color:var(--encre);}
   .reg-card .desc{font-size:12px; color:var(--gris); margin-bottom:12px;}
@@ -282,9 +316,18 @@
   .file-card .fi{font-size:12.5px; color:var(--gris);}
   .file-card .fs{font-size:11px; font-weight:700; color:var(--vert); margin-top:4px;}
   .file-card.traitement .fs{color:#c99b2e;}
+  /* ---- Détail dépliable (accordéon) : reste dans "En cours", pas de changement de vue ---- */
+  .file-card .file-detail{display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);}
+  .file-card.expanded .file-detail{display:block;}
+  .file-card .fi{cursor:pointer;}
+  .file-dots-row{display:flex; justify-content:flex-end; margin-top:8px;}
+  .file-dots-btn{background:var(--bg3); border:1.5px solid var(--border); color:var(--encre); min-width:40px; height:30px; border-radius:8px; font-weight:800; cursor:pointer; font-size:15px; letter-spacing:1px;}
+  .file-dots-btn:active{background:var(--creme2);}
   #fileBadge{background:var(--rouge); color:#fff; border-radius:999px; font-size:10px; padding:1px 6px; font-weight:800; margin-left:3px;}
   #syncStatus.on{color:#9df0b0;}
   #syncStatus.off{color:#ffcfc7;}
+  :root[data-theme="clair"] #syncStatus.on{color:#1f8a4c;}
+  :root[data-theme="clair"] #syncStatus.off{color:#c62f27;}
   .table-pick{display:flex; justify-content:space-between; align-items:center; border:1.5px solid var(--border); background:var(--bg3); border-radius:10px; padding:10px 12px; cursor:pointer; font-size:13.5px; font-weight:600; color:var(--encre);}
   .table-pick.occupee{border-color:var(--rouge); background:rgba(240,101,42,.12); opacity:.65; cursor:not-allowed;}
   .table-pick .tpstatut{font-size:11px; font-weight:800;}
@@ -292,12 +335,15 @@
   .table-pick.occupee .tpstatut{color:var(--accent2);}
 
   /* ---- Actions directes "En cours" (style foodtruck) ---- */
-  .file-actions{display:flex; flex-direction:column; gap:6px; margin-top:10px;}
+  .file-actions{display:none; flex-direction:column; gap:6px; margin-top:8px;}
+  .file-card.actions-open .file-actions{display:flex;}
   .file-action-btn{width:100%; background:transparent; border:1.5px solid var(--border); color:var(--encre); padding:9px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; transition:all .15s;}
   .file-action-btn:active{background:var(--bg3);}
   .file-action-btn.modifier{border-color:#9c7bff; color:#bda4ff;}
+  :root[data-theme="clair"] .file-action-btn.modifier{border-color:#7c5cdb; color:#6b46c1;}
+  .btn-export-sauvegarde{color:#2b1a00;}
+  :root[data-theme="clair"] .btn-export-sauvegarde{color:#fff;}
   .file-action-btn.espece{border-color:var(--vert); color:var(--vert);}
-  .file-action-btn.carte{border-color:#2196f3; color:#64b5f6;}
   .file-action-btn.facture{border-color:var(--accent2); color:var(--accent2);}
   .file-action-btn.ticket{border-color:var(--gris); color:var(--gris);}
 
@@ -352,9 +398,7 @@
     <button data-view="file">En cours <span id="fileBadge"></span></button>
     <button data-view="salle">Plan de salle</button>
     <button data-view="reservations">Réservations</button>
-    <button data-view="classement">Classement</button>
-    <button data-view="historique">Historique</button>
-    <button data-view="reglages">Réglages</button>
+    <button data-view="autre">Autre</button>
   </nav>
 
   <main>
@@ -376,7 +420,6 @@
         <div class="cart-lines" id="cartLines"></div>
         <div class="cart-totals">
           <div class="ttc"><span>Total à payer</span><span id="totTTC">0,00 €</span></div>
-          <button id="btnDiviser" style="margin-top:8px; width:100%; padding:8px; border-radius:8px; border:1px dashed var(--gris); background:none; color:var(--gris); font-weight:700; font-size:12px; cursor:pointer;">➗ Diviser l'addition</button>
         </div>
         <div style="padding:0 14px 10px;">
           <button class="chip-paiement" id="chipCouper" style="width:100%; display:block;">✂️ Commande à couper</button>
@@ -435,8 +478,16 @@
       <div id="resaList" style="display:flex; flex-direction:column; gap:10px;"></div>
     </section>
 
-    <!-- CLASSEMENT -->
-    <section id="view-classement" class="view">
+    <!-- AUTRE : regroupe Classement / Historique / Réglages -->
+    <section id="view-autre" class="view">
+      <div class="sub-tabs" id="autreSubTabs">
+        <button data-sub="classement" class="active">Classement</button>
+        <button data-sub="historique">Historique</button>
+        <button data-sub="reglages">Réglages</button>
+      </div>
+
+      <!-- CLASSEMENT -->
+      <div id="sub-classement" class="sub-view active">
       <div class="classement-grid">
         <div class="classement-card">
           <h3>🍕 Pizzas les plus vendues</h3>
@@ -448,10 +499,10 @@
         </div>
       </div>
       <button class="btn-reset-class" id="btnResetClassement">Réinitialiser le classement</button>
-    </section>
+      </div>
 
-    <!-- HISTORIQUE -->
-    <section id="view-historique" class="view" style="flex-direction:column; overflow-y:auto; padding:16px;">
+      <!-- HISTORIQUE -->
+      <div id="sub-historique" class="sub-view" style="flex-direction:column; overflow-y:auto;">
       <div class="sync-note" style="margin-bottom:14px;">
         Historique des commandes encaissées, synchronisé entre tous les appareils. L'onglet "🛵 Chabl" regroupe uniquement les commandes passées via Chabl, avec un récapitulatif imprimable à la fin du mois (prix des pizzas et des suppléments inclus).
       </div>
@@ -474,10 +525,10 @@
         <div id="histChablStats" class="hist-stats"></div>
         <div id="histChablDetail"></div>
       </div>
-    </section>
+      </div>
 
-    <!-- REGLAGES -->
-    <section id="view-reglages" class="view">
+      <!-- REGLAGES -->
+      <div id="sub-reglages" class="sub-view">
       <div class="reg-card">
         <h3>Informations restaurant</h3>
         <div class="desc">Ces infos apparaissent sur le ticket.</div>
@@ -503,9 +554,18 @@
       </div>
 
       <div class="reg-card">
+        <h3>🎨 Apparence</h3>
+        <div class="desc">Choisis le thème de l'appli sur cet appareil.</div>
+        <div class="mode-toggle" id="themeToggle" style="max-width:320px;">
+          <button data-theme="sombre" class="active">🌙 Sombre</button>
+          <button data-theme="clair">☀️ Clair</button>
+        </div>
+      </div>
+
+      <div class="reg-card">
         <h3>💾 Sauvegarde</h3>
         <div class="desc">Exporte un fichier de sauvegarde (menu, suppléments, réglages, imprimantes, plan de salle, statistiques de vente). Garde-le quelque part (Fichiers, mail...) : en cas de souci tu pourras tout restaurer depuis ce fichier.</div>
-        <button class="btn-save" id="btnExportSauvegarde" style="background:var(--accent2); color:#2b1a00;">⬇️ Exporter une sauvegarde</button>
+        <button class="btn-save btn-export-sauvegarde" id="btnExportSauvegarde" style="background:var(--accent2);">⬇️ Exporter une sauvegarde</button>
         <button class="btn-save" id="btnImportSauvegarde" style="background:transparent; border:1.5px solid var(--border); color:var(--encre); margin-top:10px;">⬆️ Restaurer depuis un fichier</button>
         <input type="file" id="inputImportSauvegarde" accept="application/json,.json" style="display:none;">
         <div class="sync-note" id="sauvegardeInfo" style="margin-top:10px; display:none;"></div>
@@ -562,6 +622,7 @@
         <div class="sync-note">
           Configure le champ "Cet appareil est" ci-dessus sur chaque appareil. Le statut en haut à droite de l'écran indique si la synchro fonctionne.
         </div>
+      </div>
       </div>
     </section>
   </main>
@@ -630,7 +691,7 @@
     <h3 id="persoTitle">Personnaliser</h3>
     <div id="persoSuppsSection">
       <div style="font-size:12px; font-weight:700; color:var(--gris); margin-bottom:6px;">Ajouter un supplément</div>
-      <div id="persoSupps" style="display:flex; flex-wrap:wrap; gap:6px; max-height:140px; overflow-y:auto; margin-bottom:12px;"></div>
+      <div id="persoSupps" style="display:flex; flex-direction:column; gap:5px; max-height:220px; overflow-y:auto; margin-bottom:12px;"></div>
     </div>
     <div id="persoRetirerSection">
       <div style="font-size:12px; font-weight:700; color:var(--gris); margin-bottom:6px;">À retirer (clique sur un ingrédient)</div>
@@ -648,33 +709,6 @@
     </div>
     <button class="confirm" id="persoValider" style="width:100%; margin-bottom:10px; display:none;">✅ Valider</button>
     <button class="cancel" id="persoClose" style="width:100%; padding:11px; border-radius:9px; border:none; font-weight:700; cursor:pointer; font-size:13px;">Fermer</button>
-  </div>
-</div>
-
-<div class="overlay" id="diviserOverlay">
-  <div class="modal" style="max-width:440px; text-align:left;">
-    <h3>Diviser l'addition</h3>
-    <div class="mrow" style="margin-bottom:14px;">
-      <button class="perso-chip actif" id="divModeEgal" style="flex:1;">Parts égales</button>
-      <button class="perso-chip" id="divModeArticle" style="flex:1;">Par article</button>
-    </div>
-    <div id="divEgalPanel">
-      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-        <span style="font-size:13px; font-weight:700;">Nombre de parts</span>
-        <button class="perso-chip" id="divMoins" style="padding:6px 12px;">−</button>
-        <span id="divN" style="font-size:16px; font-weight:800; min-width:24px; text-align:center;">2</span>
-        <button class="perso-chip" id="divPlus" style="padding:6px 12px;">+</button>
-      </div>
-      <div id="divEgalResult" style="font-size:14px; line-height:1.8;"></div>
-    </div>
-    <div id="divArticlePanel" style="display:none;">
-      <div style="font-size:11.5px; color:var(--gris); margin-bottom:8px;">Appuie sur un article pour lui attribuer une personne (1, 2, 3...).</div>
-      <div id="divArticleList" style="display:flex; flex-direction:column; gap:6px; max-height:260px; overflow-y:auto; margin-bottom:12px;"></div>
-      <div id="divArticleResult" style="font-size:14px; line-height:1.8; border-top:1px solid var(--border); padding-top:10px;"></div>
-    </div>
-    <div class="mrow" style="margin-top:14px;">
-      <button class="confirm" id="divClose" style="width:100%;">Fermer</button>
-    </div>
   </div>
 </div>
 
@@ -700,10 +734,9 @@
     <button class="btn-save" id="btnDetailAjouter" style="background:var(--bg3); margin-bottom:10px; width:100%;">➕ Ajouter des articles</button>
     <div class="paiement-chips" id="detailPaiementChips" style="padding:0 0 10px;">
       <button class="chip-paiement" data-mode="espece" id="detailChipEspece">💶 Espèces</button>
-      <button class="chip-paiement" data-mode="carte" id="detailChipCarte">💳 Carte</button>
     </div>
     <div style="display:flex; gap:6px; margin-bottom:10px;">
-      <button id="btnDetailEncaisser" style="flex:1; padding:12px 4px; border-radius:10px; border:none; font-weight:700; font-size:12.5px; cursor:pointer; background:var(--ok); color:#fff;">💳 Encaisser</button>
+      <button id="btnDetailEncaisser" style="flex:1; padding:12px 4px; border-radius:10px; border:none; font-weight:700; font-size:12.5px; cursor:pointer; background:var(--ok); color:#fff;">✅ Encaisser</button>
       <button id="btnDetailDetaille" style="flex:1; padding:12px 4px; border-radius:10px; border:none; font-weight:700; font-size:11.5px; cursor:pointer; background:var(--bg3); color:var(--encre);">📄 Ticket détaillé</button>
       <button id="btnDetailFacture" style="flex:1; padding:12px 4px; border-radius:10px; border:none; font-weight:700; font-size:12.5px; cursor:pointer; background:#2b4a7d; color:#fff;">🧾 Facture</button>
     </div>
@@ -867,6 +900,11 @@ let state = {
   chablNum: localStorage.getItem('pa2_chablnum') || null
 };
 let commandesActives = [];
+// Mémorise quelles commandes "En cours" sont dépliées (accordéon) / ont leur menu "⋯" ouvert,
+// pour que ça survive aux rafraîchissements de la liste (Firestore onSnapshot redessine tout
+// à chaque changement, même sur une autre commande).
+let cartesEnCoursOuvertes = new Set();
+let cartesActionsOuvertes = new Set();
 let nextLineId = 1;
 state.cart.forEach(l => { if(l.id >= nextLineId) nextLineId = l.id + 1; });
 
@@ -910,10 +948,11 @@ function askNumber(title, placeholder, cb){
   document.getElementById('modalConfirm').addEventListener('click', onConfirm);
   document.getElementById('modalCancel').addEventListener('click', onCancel);
 }
-function askText(title, placeholder, cb, prefill){
+function askText(title, placeholder, cb, prefill, numerique){
   const ov = document.getElementById('overlay');
   const inp = document.getElementById('modalInput');
-  inp.inputMode = 'text'; inp.type = 'text';
+  if(numerique){ inp.inputMode = 'numeric'; inp.type = 'tel'; }
+  else { inp.inputMode = 'text'; inp.type = 'text'; }
   document.getElementById('modalTitle').textContent = title;
   inp.value = prefill || ''; inp.placeholder = placeholder || '';
   ov.classList.add('show');
@@ -922,9 +961,9 @@ function askText(title, placeholder, cb, prefill){
     const v = inp.value.trim();
     if(v === ''){ toast('Entre un texte'); return; }
     cleanup(); cb(v);
-    inp.inputMode = 'decimal';
+    inp.inputMode = 'decimal'; inp.type = 'text';
   };
-  const onCancel = () => { cleanup(); inp.inputMode = 'decimal'; };
+  const onCancel = () => { cleanup(); inp.inputMode = 'decimal'; inp.type = 'text'; };
   function cleanup(){
     ov.classList.remove('show');
     document.getElementById('modalConfirm').removeEventListener('click', onConfirm);
@@ -959,9 +998,26 @@ document.getElementById('tabs').addEventListener('click', e=>{
   btn.classList.add('active');
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-' + btn.dataset.view).classList.add('active');
-  if(btn.dataset.view === 'classement') renderClassement();
   if(btn.dataset.view === 'salle') renderSalle();
-  if(btn.dataset.view === 'historique') renderHistorique();
+  // "Autre" affiche par défaut le sous-onglet Classement
+  if(btn.dataset.view === 'autre'){
+    const subActif = document.querySelector('#autreSubTabs button.active');
+    const sub = subActif ? subActif.dataset.sub : 'classement';
+    if(sub === 'classement') renderClassement();
+    if(sub === 'historique') renderHistorique();
+  }
+});
+
+// Sous-onglets de "Autre" : Classement / Historique / Réglages, pour épurer la nav principale
+document.getElementById('autreSubTabs').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-sub]');
+  if(!btn) return;
+  document.querySelectorAll('#autreSubTabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.sub-view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('sub-' + btn.dataset.sub).classList.add('active');
+  if(btn.dataset.sub === 'classement') renderClassement();
+  if(btn.dataset.sub === 'historique') renderHistorique();
 });
 
 document.getElementById('modeToggle').addEventListener('click', e=>{
@@ -1021,7 +1077,7 @@ document.getElementById('btnChabl').onclick = ()=>{
     }
     save(); updateChablBanner();
     toast('🛵 Mode Chabl n°' + num + ' activé');
-  });
+  }, null, true); // true = clavier numérique uniquement (c'est toujours un n° de commande)
 };
 
 /* ===================== PLAN DE SALLE : choix de table pour "sur place" ===================== */
@@ -1406,14 +1462,23 @@ document.getElementById('apConfirm').onclick = ()=>{
 
 /* ===================== PANIER ===================== */
 function newLigne(nom, prix){
-  return {id: nextLineId++, nom, prix, supps: [], notes: [], cuisson: null, qty: 1};
+  return {id: nextLineId++, nom, prix, supps: [], notes: [], cuisson: null, baby: false, qty: 1};
+}
+// Prix de base d'une ligne (avant suppléments), réduit de 2€ si "Baby" est activé.
+function prixBaseLigne(line){
+  return line.baby ? Math.max(0, line.prix - 2) : line.prix;
+}
+// Prix unitaire complet d'une ligne (base + suppléments), utilisé pour tous les totaux.
+function ligneUnitPrix(line){
+  return prixBaseLigne(line) + (line.supps||[]).reduce((s,x)=>s+x.prix,0);
 }
 // Deux lignes sont "fusionnables" (même article, strictement identique) si même nom, même prix,
-// mêmes suppléments, mêmes remarques et même cuisson — sinon elles restent des lignes distinctes
-// (ex : une Margherita simple et une Margherita "sans mozza" ne doivent jamais être regroupées).
+// mêmes suppléments, mêmes remarques, même cuisson et même option "Baby" — sinon elles restent
+// des lignes distinctes (ex : une Margherita simple et une Margherita "sans mozza" ne doivent
+// jamais être regroupées, ni une pizza normale et sa version "Baby").
 function lignesEquivalentes(a, b){
   if(!a || !b) return false;
-  if(a.nom !== b.nom || a.prix !== b.prix || (a.cuisson||null) !== (b.cuisson||null)) return false;
+  if(a.nom !== b.nom || a.prix !== b.prix || (a.cuisson||null) !== (b.cuisson||null) || !!a.baby !== !!b.baby) return false;
   const sA = (a.supps||[]).map(s=>s.nom+'|'+s.prix).sort();
   const sB = (b.supps||[]).map(s=>s.nom+'|'+s.prix).sort();
   if(sA.length !== sB.length || sA.some((v,i)=>v!==sB[i])) return false;
@@ -1447,14 +1512,14 @@ function getIngredientsArticle(nom){
 function addItem(nom, prix){
   if(prix === 'libre'){
     askNumber('Prix du ' + nom, 'ex: 14.50', (val)=>{
-      const existing = trouverLigneFusion({nom, prix: val, supps:[], notes:[], cuisson:null});
+      const existing = trouverLigneFusion({nom, prix: val, supps:[], notes:[], cuisson:null, baby:false});
       if(existing){ existing.qty = (existing.qty||1) + 1; state.selectedLine = existing.id; }
       else { const line = newLigne(nom, val); state.cart.push(line); state.selectedLine = line.id; }
       renderCart(); save();
     });
     return;
   }
-  const existing = trouverLigneFusion({nom, prix, supps:[], notes:[], cuisson:null});
+  const existing = trouverLigneFusion({nom, prix, supps:[], notes:[], cuisson:null, baby:false});
   if(existing){
     existing.qty = (existing.qty||1) + 1;
     state.selectedLine = existing.id;
@@ -1477,11 +1542,12 @@ function renderCart(){
     if(!line.qty) line.qty = 1;
     const div = document.createElement('div');
     div.className = 'cart-line' + (line.id === state.selectedLine ? ' selected' : '');
-    const unitTotal = line.prix + line.supps.reduce((s,x)=>s+x.prix,0);
+    const unitTotal = ligneUnitPrix(line);
     const lineTotal = unitTotal * line.qty;
     const cuissonChips = `<div class="line-chips" data-line-chips="${line.id}">
       <button class="line-chip${line.cuisson==='bien'?' actif':''}" data-chip="bien">Bien cuite</button>
       <button class="line-chip${line.cuisson==='pastrop'?' actif':''}" data-chip="pastrop">Pas trop cuite</button>
+      ${estUnePizza(line.nom) ? `<button class="line-chip${line.baby?' actif':''}" data-chip="baby">👶 Baby (-2€)</button>` : ''}
     </div>`;
     const qtyRow = `<div class="qty-row">
       <button class="qbtn" data-qty-dec="${line.id}">−</button>
@@ -1513,6 +1579,7 @@ function renderCart(){
       const kind = el.dataset.chip;
       if(kind === 'bien') line.cuisson = line.cuisson === 'bien' ? null : 'bien';
       else if(kind === 'pastrop') line.cuisson = line.cuisson === 'pastrop' ? null : 'pastrop';
+      else if(kind === 'baby') line.baby = !line.baby;
       save(); renderCart();
     };
   });
@@ -1601,7 +1668,7 @@ function ouvrirPersoEdit(lineId){
 }
 function ouvrirPersoDraft(nom, prix){
   persoDraftMode = true;
-  persoDraftLine = {nom, prix, supps: [], notes: [], cuisson: null, qty: 1};
+  persoDraftLine = {nom, prix, supps: [], notes: [], cuisson: null, baby: false, qty: 1};
   renderPerso(true);
 }
 // ouvertureInitiale = true seulement au tout premier affichage de la fenêtre : évite que
@@ -1624,7 +1691,7 @@ function renderPerso(ouvertureInitiale){
 
   const suppWrap = document.getElementById('persoSupps');
   suppWrap.innerHTML = [...getSupplements()].sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(([nom,prix])=>
-    `<button class="perso-chip" data-add-supp="${nom}|${prix}">+ ${nom} (${fmt(prix)})</button>`
+    `<button class="perso-chip supp-row" data-add-supp="${nom}|${prix}">+ ${nom} (${fmt(prix)})</button>`
   ).join('');
   suppWrap.querySelectorAll('[data-add-supp]').forEach(b=>{
     b.onclick = ()=>{
@@ -1723,71 +1790,9 @@ document.getElementById('persoValider').onclick = ()=>{
   toast('Ajouté au panier ✅');
 };
 
-/* ===================== DIVISER L'ADDITION ===================== */
-let divN = 2;
-let divAssign = {}; // lineId -> numéro de personne (0 = non assigné)
-document.getElementById('btnDiviser').onclick = ()=>{
-  if(!state.cart.length){ toast('Panier vide'); return; }
-  divN = 2; divAssign = {};
-  state.cart.forEach(l=> divAssign[l.id] = 0);
-  switchDivMode('egal');
-  renderDivEgal();
-  renderDivArticle();
-  document.getElementById('diviserOverlay').classList.add('show');
-};
-document.getElementById('divClose').onclick = ()=> document.getElementById('diviserOverlay').classList.remove('show');
-function switchDivMode(mode){
-  document.getElementById('divModeEgal').classList.toggle('actif', mode==='egal');
-  document.getElementById('divModeArticle').classList.toggle('actif', mode==='article');
-  document.getElementById('divEgalPanel').style.display = mode==='egal' ? 'block' : 'none';
-  document.getElementById('divArticlePanel').style.display = mode==='article' ? 'block' : 'none';
-}
-document.getElementById('divModeEgal').onclick = ()=> switchDivMode('egal');
-document.getElementById('divModeArticle').onclick = ()=> switchDivMode('article');
-document.getElementById('divMoins').onclick = ()=>{ if(divN>2) divN--; renderDivEgal(); };
-document.getElementById('divPlus').onclick = ()=>{ if(divN<20) divN++; renderDivEgal(); };
-function renderDivEgal(){
-  document.getElementById('divN').textContent = divN;
-  const { ttc } = cartTotal(state.cart);
-  const part = ttc / divN;
-  let html = '';
-  for(let i=1;i<=divN;i++) html += `<div style="display:flex; justify-content:space-between;"><span>Personne ${i}</span><span style="font-weight:700;">${fmt(part)}</span></div>`;
-  html += `<div style="display:flex; justify-content:space-between; margin-top:6px; padding-top:6px; border-top:1px solid var(--border); font-weight:800;"><span>Total</span><span>${fmt(ttc)}</span></div>`;
-  document.getElementById('divEgalResult').innerHTML = html;
-}
-function renderDivArticle(){
-  const list = document.getElementById('divArticleList');
-  list.innerHTML = '';
-  state.cart.forEach(l=>{
-    const total = (l.prix + l.supps.reduce((s,x)=>s+x.prix,0)) * (l.qty||1);
-    const n = divAssign[l.id] || 0;
-    const row = document.createElement('div');
-    row.className = 'table-pick';
-    row.innerHTML = `<span>${(l.qty||1)>1?(l.qty+'× '):''}${l.nom} — ${fmt(total)}</span><span class="tpstatut" style="color:${n?'var(--rouge)':'var(--gris)'}">${n ? 'Personne '+n : 'Non assigné'}</span>`;
-    row.onclick = ()=>{
-      const max = Math.max(2, divN);
-      divAssign[l.id] = n >= max ? 0 : n+1;
-      renderDivArticle();
-    };
-    list.appendChild(row);
-  });
-  const totals = {};
-  state.cart.forEach(l=>{
-    const total = (l.prix + l.supps.reduce((s,x)=>s+x.prix,0)) * (l.qty||1);
-    const n = divAssign[l.id] || 0;
-    totals[n] = (totals[n]||0) + total;
-  });
-  let html = '';
-  Object.keys(totals).sort((a,b)=>a-b).forEach(n=>{
-    const label = n==='0' ? 'Non assigné' : 'Personne '+n;
-    html += `<div style="display:flex; justify-content:space-between;"><span>${label}</span><span style="font-weight:700;">${fmt(totals[n])}</span></div>`;
-  });
-  document.getElementById('divArticleResult').innerHTML = html;
-}
-
 function cartTotal(cart){
   let ttc = 0;
-  (cart||state.cart).forEach(l=>{ ttc += (l.prix + l.supps.reduce((s,x)=>s+x.prix,0)) * (l.qty||1); });
+  (cart||state.cart).forEach(l=>{ ttc += ligneUnitPrix(l) * (l.qty||1); });
   const ht = ttc / 1.10;
   return { ht, tva: ttc-ht, ttc };
 }
@@ -1806,17 +1811,33 @@ document.getElementById('btnVider').onclick = ()=>{
 // "Valider" envoie la commande en cuisine + dans "En cours" (nouvelle commande, ou mise à jour
 // si on était en train d'ajouter des articles à une commande déjà en cours via "Ajouter des articles").
 // Plus d'encaissement ici : ça se fait depuis "En cours" pour ne pas presser le client.
+// Garde-fou anti-doublon : tant que l'envoi précédent n'est pas terminé (succès ou échec),
+// le bouton est désactivé pour empêcher un double-tap de dupliquer la commande.
+let envoiCommandeEnCours = false;
 document.getElementById('btnValider').onclick = ()=>{
+  if(envoiCommandeEnCours) return;
   if(!state.cart.length){ toast('Panier vide'); return; }
   if(!(fbOk && fbDb)){
     toast('⚠️ Pas de synchro — impossible d’envoyer la commande vers "En cours"');
     return;
   }
+  const btnValider = document.getElementById('btnValider');
+  envoiCommandeEnCours = true;
+  btnValider.disabled = true;
+  btnValider.style.opacity = '.55';
+  btnValider.textContent = '⏳ Envoi en cours...';
   const role = localStorage.getItem('pa2_role') || 'ipad';
+  const finirEnvoi = ()=>{
+    envoiCommandeEnCours = false;
+    btnValider.disabled = false;
+    btnValider.style.opacity = '';
+    btnValider.textContent = '✅ Valider la commande';
+  };
   const finirLocal = (msg)=>{
     toast(msg);
     state.cart = []; state.selectedLine = null; state.activeFirestoreId = null; state.table = null; state.heureRetrait = null; state.lignesEnvoyees = []; state.modePaiement = null; state.couperCommande = false; state.chablMode = false; state.chablNum = null;
     renderCart(); save(); updateTableBtn(); updateRetraitBtn(); renderSalle();
+    finirEnvoi();
   };
   // on ne réimprime en cuisine que les lignes pas encore envoyées (nouveaux articles ajoutés
   // depuis "Ajouter des articles") ; pour une commande toute neuve, tout est "nouveau"
@@ -1829,6 +1850,7 @@ document.getElementById('btnValider').onclick = ()=>{
     }).then(()=> finirLocal('Commande mise à jour ✅')).catch(e=>{
       console.error(e);
       toast('⚠️ Synchro indisponible (' + (e && e.code ? e.code : 'erreur') + ')');
+      finirEnvoi();
     });
   } else {
     fbDb.collection('commandes').add({
@@ -1846,6 +1868,7 @@ document.getElementById('btnValider').onclick = ()=>{
     }).then(()=> finirLocal('Commande validée ✅')).catch(e=>{
       console.error(e);
       toast('⚠️ Synchro indisponible (' + (e && e.code ? e.code : 'erreur') + ') — vérifie les règles Firestore');
+      finirEnvoi();
     });
   }
   if(nouvellesLignes.length){
@@ -1869,6 +1892,20 @@ function enregistrerVentesPourLignes(lignes){
 
 /* ---- Détail d'une commande depuis "En cours" / le plan de salle : encaissement, facture, ajout ---- */
 let detailCommande = null;
+// Détail complet des lignes d'une commande (nom, qté, prix, cuisson/baby, suppléments, notes) —
+// utilisé à la fois par la modale détail du plan de salle et par l'accordéon "En cours".
+function construireLignesDetailHtml(lignes){
+  const html = (lignes||[]).map(l=>{
+    const qte = l.qty||1;
+    const badges = [l.cuisson==='bien'?'bien cuite':'', l.cuisson==='pastrop'?'pas trop cuite':'', l.baby?'👶 Baby':''].filter(Boolean).join(', ');
+    let t = `<div style="display:flex; justify-content:space-between; padding:3px 0; font-weight:600;"><span>${qte>1?(qte+'× '):''}${l.nom}</span><span>${fmt(ligneUnitPrix(l) * qte)}</span></div>`;
+    if(badges) t += `<div style="padding-left:12px; color:var(--accent2); font-size:11.5px;">${badges}</div>`;
+    (l.supps||[]).forEach(s=> t += `<div style="padding-left:12px; color:var(--gris); font-size:12px;">+ ${s.nom}</div>`);
+    (l.notes||[]).forEach(n=> t += `<div style="padding-left:12px; color:var(--gris); font-size:12px;">– ${n}</div>`);
+    return t;
+  }).join('');
+  return html || '<div class="classement-empty">Aucun article</div>';
+}
 function ouvrirDetailCommande(id, data){
   detailCommande = {id, data};
   const titre = data.table ? `Table ${data.table.num}` : (data.mode === 'surPlace' ? 'Sur place' : 'À emporter');
@@ -1879,39 +1916,24 @@ function ouvrirDetailCommande(id, data){
   document.getElementById('detailResume').textContent =
     (data.envoyePar === 'serveur' ? '📱 Envoyée par un serveur' : '🖥️ Envoyée depuis la caisse') +
     (data.statut === 'en_traitement' ? ' · en cours de traitement' : '') + retraitTxt + couperTxt + chablTxt;
-  const lignesHtml = (data.lignes||[]).map(l=>{
-    const qte = l.qty||1;
-    let t = `<div style="display:flex; justify-content:space-between; padding:3px 0; font-weight:600;"><span>${qte>1?(qte+'× '):''}${l.nom}</span><span>${fmt((l.prix + (l.supps||[]).reduce((s,x)=>s+x.prix,0)) * qte)}</span></div>`;
-    (l.supps||[]).forEach(s=> t += `<div style="padding-left:12px; color:var(--gris); font-size:12px;">+ ${s.nom}</div>`);
-    (l.notes||[]).forEach(n=> t += `<div style="padding-left:12px; color:var(--gris); font-size:12px;">– ${n}</div>`);
-    return t;
-  }).join('');
-  document.getElementById('detailLignes').innerHTML = lignesHtml || '<div class="classement-empty">Aucun article</div>';
+  document.getElementById('detailLignes').innerHTML = construireLignesDetailHtml(data.lignes);
   document.getElementById('detailTotal').textContent = fmt(cartTotal(data.lignes).ttc);
   updateDetailPaiementChips();
   document.getElementById('commandeDetailOverlay').classList.add('show');
 }
-// Puces de paiement de l'overlay détail : permet de choisir/confirmer le mode de paiement au
+// Puce de paiement de l'overlay détail : permet de confirmer le règlement en espèces au
 // moment de l'encaissement (reprend le choix fait dans le panier si déjà sélectionné là-bas).
-// Même limite que dans le panier : pas d'envoi automatique au TPE possible avec ce terminal,
-// la puce "Carte" affiche juste le montant à saisir à la main.
+// Plus de puce "Carte" ici : l'encaissement carte ne se fait plus depuis l'appli.
 function updateDetailPaiementChips(){
-  const ce = document.getElementById('detailChipEspece'), cc = document.getElementById('detailChipCarte');
+  const ce = document.getElementById('detailChipEspece');
   const mp = detailCommande ? detailCommande.data.modePaiement : null;
   if(ce) ce.classList.toggle('active', mp === 'espece');
-  if(cc) cc.classList.toggle('active', mp === 'carte');
 }
 document.getElementById('detailChipEspece').onclick = ()=>{
   if(!detailCommande) return;
   detailCommande.data.modePaiement = (detailCommande.data.modePaiement === 'espece') ? null : 'espece';
   updateDetailPaiementChips();
   if(detailCommande.data.modePaiement === 'espece') toast('💶 Paiement espèces — ' + fmt(cartTotal(detailCommande.data.lignes).ttc));
-};
-document.getElementById('detailChipCarte').onclick = ()=>{
-  if(!detailCommande) return;
-  detailCommande.data.modePaiement = (detailCommande.data.modePaiement === 'carte') ? null : 'carte';
-  updateDetailPaiementChips();
-  if(detailCommande.data.modePaiement === 'carte') toast('💳 Carte — à saisir sur le TPE : ' + fmt(cartTotal(detailCommande.data.lignes).ttc), 4000);
 };
 // Finalise une commande (encaissement) : enregistre les ventes, imprime si besoin, marque
 // "encaissée" côté synchro. Prend id/data en paramètres (plus de dépendance à l'overlay détail)
@@ -2008,12 +2030,16 @@ if(fbOk && fbDb){
       snap.forEach(doc => docs.push({id: doc.id, data: doc.data()}));
       docs.sort((a,b)=> (a.data.creeLe?.seconds||0) - (b.data.creeLe?.seconds||0));
       commandesActives = docs;
+      // nettoyage : on oublie l'état déplié/menu-ouvert des commandes qui ne sont plus en attente
+      const idsActifs = new Set(docs.map(d=>d.id));
+      [...cartesEnCoursOuvertes].forEach(id=>{ if(!idsActifs.has(id)) cartesEnCoursOuvertes.delete(id); });
+      [...cartesActionsOuvertes].forEach(id=>{ if(!idsActifs.has(id)) cartesActionsOuvertes.delete(id); });
       badge.textContent = docs.filter(d=>d.data.statut==='recue').length || '';
       const renderCol = (list, filtered) => {
         if(!filtered.length){ list.innerHTML = '<div class="classement-empty">Aucune commande en attente.</div>'; return; }
         list.innerHTML = '';
         filtered.forEach(({id,data})=>{
-          const total = (data.lignes||[]).reduce((s,l)=> s + (l.prix + (l.supps||[]).reduce((ss,x)=>ss+x.prix,0)) * (l.qty||1), 0);
+          const total = (data.lignes||[]).reduce((s,l)=> s + ligneUnitPrix(l) * (l.qty||1), 0);
           const resume = (data.lignes||[]).map(l=>(l.qty||1)>1?(l.qty+'× '+l.nom):l.nom).join(', ');
           const tableLbl = data.table ? ` — Table ${data.table.num}` : '';
           const retraitLbl = data.heureRetrait ? ` 🕐 Retrait ${data.heureRetrait}` : '';
@@ -2021,22 +2047,37 @@ if(fbOk && fbDb){
           const couperLbl = data.couperCommande ? ' ✂️' : '';
           const chablLbl = data.chablMode ? ` <span class="chabl-badge">🛵 Chabl ${data.chablNum || ''}</span>` : '';
           const el = document.createElement('div');
-          el.className = 'file-card' + (data.statut==='en_traitement' ? ' traitement' : '');
-          // Chaque action est un bouton direct sur la carte (comme le foodtruck) : un tap suffit,
-          // pas de fenêtre de détail à ouvrir d'abord pour compléter ou encaisser une commande.
+          el.className = 'file-card' + (data.statut==='en_traitement' ? ' traitement' : '')
+            + (cartesEnCoursOuvertes.has(id) ? ' expanded' : '')
+            + (cartesActionsOuvertes.has(id) ? ' actions-open' : '');
+          // Un tap sur la carte (hors boutons) déplie/replie le détail complet SUR PLACE, sans
+          // changer de vue. Les actions (modifier/encaisser/facture/ticket) sont cachées derrière
+          // un bouton "⋯" pour ne pas prendre toute la largeur de la carte en permanence.
           el.innerHTML = `<div class="fh"><span>${tableLbl || (data.mode==='surPlace'?'Sur place':'À emporter')}${retraitLbl}${paieLbl}${couperLbl} — ${fmt(total)}${chablLbl}</span><span>${data.envoyePar==='serveur'?'📱 serveur':'🖥️ iPad'}</span></div>
             <div class="fi">${resume}</div>
             <div class="fs">${data.statut==='en_traitement' ? 'En cours de traitement' : 'Nouvelle'}</div>
+            <div class="file-detail">${construireLignesDetailHtml(data.lignes)}</div>
+            <div class="file-dots-row"><button class="file-dots-btn" data-act="dots">⋯</button></div>
             <div class="file-actions">
               <button class="file-action-btn modifier" data-act="modifier">✏️ Compléter la commande</button>
               <button class="file-action-btn espece" data-act="espece">💶 Encaisser espèces</button>
-              <button class="file-action-btn carte" data-act="carte">💳 Encaisser carte</button>
               <button class="file-action-btn facture" data-act="facture">🧾 Facture</button>
               <button class="file-action-btn ticket" data-act="ticket">🖨️ Réimprimer le ticket</button>
             </div>`;
+          el.onclick = (e)=>{
+            if(e.target.closest('[data-act]')) return;
+            if(cartesEnCoursOuvertes.has(id)) cartesEnCoursOuvertes.delete(id);
+            else cartesEnCoursOuvertes.add(id);
+            el.classList.toggle('expanded');
+          };
+          el.querySelector('[data-act="dots"]').onclick = (e)=>{
+            e.stopPropagation();
+            if(cartesActionsOuvertes.has(id)) cartesActionsOuvertes.delete(id);
+            else cartesActionsOuvertes.add(id);
+            el.classList.toggle('actions-open');
+          };
           el.querySelector('[data-act="modifier"]').onclick = (e)=>{ e.stopPropagation(); chargerCommande(id, data); };
           el.querySelector('[data-act="espece"]').onclick = (e)=>{ e.stopPropagation(); encaisserDepuisFile(id, data, 'espece'); };
-          el.querySelector('[data-act="carte"]').onclick = (e)=>{ e.stopPropagation(); encaisserDepuisFile(id, data, 'carte'); };
           el.querySelector('[data-act="facture"]').onclick = (e)=>{ e.stopPropagation(); finaliserCommandeFile(id, data, 'facture'); };
           el.querySelector('[data-act="ticket"]').onclick = (e)=>{ e.stopPropagation(); finaliserCommandeFile(id, data, 'detaille'); };
           list.appendChild(el);
@@ -2344,7 +2385,7 @@ function afficherRecapChabl(docs, moisStr){
       const qte = l.qty||1;
       if(!articles[l.nom]) articles[l.nom] = {qte:0, total:0};
       articles[l.nom].qte += qte;
-      articles[l.nom].total += l.prix * qte;
+      articles[l.nom].total += prixBaseLigne(l) * qte;
       (l.supps||[]).forEach(s=>{
         if(!supps[s.nom]) supps[s.nom] = {qte:0, total:0};
         supps[s.nom].qte += qte;
@@ -2419,10 +2460,10 @@ function buildLignesText(cart, avecPrix){
   (cart||[]).forEach(l=>{
     const qte = l.qty||1;
     const prefix = qte>1 ? `${qte}x ` : '';
-    lignes += `${prefix}${l.nom}${avecPrix ? (' .......... ' + fmt(l.prix * qte)) : ''}\n`;
+    lignes += `${prefix}${l.nom}${avecPrix ? (' .......... ' + fmt(prixBaseLigne(l) * qte)) : ''}\n`;
     (l.supps||[]).forEach(s=> lignes += `  + ${s.nom}${qte>1?' (x'+qte+')':''}${avecPrix ? (' .......... ' + fmt(s.prix * qte)) : ''}\n`);
     (l.notes||[]).forEach(n=> lignes += `  - ${n}\n`);
-    const badges = [l.cuisson==='bien'?'bien cuite':'', l.cuisson==='pastrop'?'pas trop cuite':''].filter(Boolean).join(', ');
+    const badges = [l.cuisson==='bien'?'bien cuite':'', l.cuisson==='pastrop'?'pas trop cuite':'', l.baby?'👶 BABY -2€':''].filter(Boolean).join(', ');
     if(badges) lignes += `  (${badges})\n`;
   });
   return lignes;
@@ -3072,6 +3113,22 @@ renderCats();
 renderItems();
 renderCart();
 loadReglages();
+
+/* ===================== THÈME (sombre / clair) ===================== */
+function appliquerTheme(theme){
+  if(theme === 'clair') document.documentElement.setAttribute('data-theme', 'clair');
+  else document.documentElement.removeAttribute('data-theme');
+  document.querySelectorAll('#themeToggle button').forEach(b=> b.classList.toggle('active', b.dataset.theme === theme));
+}
+document.getElementById('themeToggle').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-theme]');
+  if(!btn) return;
+  const theme = btn.dataset.theme;
+  localStorage.setItem('pa2_theme', theme);
+  appliquerTheme(theme);
+});
+appliquerTheme(localStorage.getItem('pa2_theme') === 'clair' ? 'clair' : 'sombre');
+
 updateTableBtn();
 updateRetraitBtn();
 updateSalleToolbarVisibility();
